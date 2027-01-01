@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Literal
 
 
@@ -32,6 +32,11 @@ class Book(BaseModel):
         if not (is_isbn10 or is_isbn13):
             raise ValueError("ISBN must be a valid 10 or 13 character ISBN")
         return value
+
+    @field_validator("book_title", "book_author")
+    @classmethod
+    def clean_text(cls, value: str):
+        return " ".join(value.split()).strip()
 
 
 class BookUpdate(BaseModel):
@@ -78,3 +83,28 @@ class BookUpdate(BaseModel):
             raise ValueError("ISBN must be a valid 10 or 13 character ISBN")
 
         return value
+    
+    @field_validator("book_title", "book_author")
+    @classmethod
+    def clean_text(cls, value: str):
+        return " ".join(value.split()).strip()
+
+class BookResponse(BaseModel):
+    book_id: int
+    book_title: str
+    book_author: str
+    isbn: str
+    book_genre: str
+    total_copies: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class BookListResponse(BaseModel):
+    page: int
+    limit: int
+    total_books: int
+    total_pages: int
+    books: list[BookResponse]
+
+    model_config = ConfigDict(from_attributes=True)
+

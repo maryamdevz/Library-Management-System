@@ -1,3 +1,5 @@
+import math
+
 from app.books.schemas import Book, BookUpdate
 from app.books.models import BooksModel
 from fastapi import HTTPException, status
@@ -16,26 +18,73 @@ def add_book(book: Book, db: Session):
         db.commit()
         db.refresh(existing)
 
-        return existing
+        return existing, False
 
     data = book.model_dump()
-    data["book_title"] = data["book_title"].strip().lower()
-    data["book_author"] = data["book_author"].strip().lower()
 
     new_book = BooksModel(**data)
     db.add(new_book)
     db.commit()
     db.refresh(new_book)
-    return new_book
+    return new_book, True
 
-def view_books(db):
-    books = db.query(BooksModel).all()
+SORT_FIELDS = [
+    "book_id",
+    "book_title",
+    "book_author",
+    "total_copies",
+    "book_genre"
+]
+
+SORT_ORDER = ["ascending", "descending"]
+
+def view_books(page, limit, sort_by, order, db):
+
+    if sort_by not in SORT_FIELDS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid sorting field"
+        )
+
+    if order not in SORT_ORDER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid sorting order"
+        )
+    
+    sort_column = getattr(BooksModel, sort_by)
+
+    if order == "ascending":
+        sort_column = sort_column.asc()
+    else:
+        sort_column = sort_column.desc()
+
+    offset = (page-1)*limit
+
+    books = (
+        db.query(BooksModel)
+        .order_by(sort_column)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
     if not books:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="There's nothing here"
         )
-    return books
+
+    total_books = db.query(BooksModel).count()
+    total_pages = math.ceil(total_books / limit)
+    
+    return {
+        "page": page,
+        "limit": limit,
+        "total_books": total_books,
+        "total_pages": total_pages,
+        "books": books
+    }
 
 def get_single_book(book_id, db):
     book = db.query(BooksModel).get(book_id)
