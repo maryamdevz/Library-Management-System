@@ -6,7 +6,9 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-def add_book(book: Book, db: Session):
+from app.users.models import UserModel
+
+def add_book(book: Book, db: Session, current_user: UserModel):
     existing = db.query(BooksModel).filter(
         BooksModel.isbn == book.isbn
     ).first()
@@ -15,12 +17,15 @@ def add_book(book: Book, db: Session):
         # Increase existing book's copies
         existing.total_copies += book.total_copies
 
+        existing.last_updated_by = current_user.user_id
+
         db.commit()
         db.refresh(existing)
 
         return existing, False
 
     data = book.model_dump()
+    data["created_by"] = current_user.user_id
 
     new_book = BooksModel(**data)
     db.add(new_book)
@@ -110,7 +115,7 @@ def delete_book(book_id, db):
     return None
 
 # Update 
-def update_book(book_update: BookUpdate, book_id, db):
+def update_book(book_update: BookUpdate, book_id, db:Session, current_user: UserModel):
     existing = db.get(BooksModel, book_id)
     if not existing:
         raise HTTPException(
@@ -121,6 +126,7 @@ def update_book(book_update: BookUpdate, book_id, db):
     updated = book_update.model_dump(exclude_unset=True)
     for field, value in updated.items():
         setattr(existing, field, value)
+    existing.last_updated_by = current_user.user_id
 
     db.commit()
     db.refresh(existing)

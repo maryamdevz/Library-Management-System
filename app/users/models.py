@@ -8,4 +8,4 @@ class UserModel(Base):
     username = Column(String(100), nullable=False)
     email = Column(String(100), unique=True, nullable=False)
     hash_password = Column(String, nullable=False)
-
+    role = Column(String(20), default="user", nullable=False)

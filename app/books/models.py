@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Column, Integer, String
+from sqlalchemy import CheckConstraint, Column, Integer, String, ForeignKey
 from app.utils.db import Base
 
 class BooksModel(Base):
@@ -14,4 +14,7 @@ class BooksModel(Base):
     isbn = Column(String(13), nullable=False, unique=True)
     book_genre = Column(String(50), nullable=False)
     total_copies = Column(Integer, nullable=False, default=0)
+    
+    created_by = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    last_updated_by = Column(Integer, ForeignKey("users.user_id"), nullable=False)
    

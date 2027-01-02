@@ -96,6 +96,8 @@ class BookResponse(BaseModel):
     isbn: str
     book_genre: str
     total_copies: int
+    created_by: int
+    last_updated_by: int | None
 
     model_config = ConfigDict(from_attributes=True)
 
